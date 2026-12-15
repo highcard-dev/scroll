@@ -77,3 +77,15 @@ func TestMCP(t *testing.T) {
 		}
 	}
 }
+
+func TestExistingPortAliases(t *testing.T) {
+	ports := []Port{{Name: "main", Port: 26900, Protocol: "udp"}, {Name: "query", Port: 26900, Protocol: "udp"}}
+	if err := validateBindings(ports, false); err != nil {
+		t.Fatal(err)
+	}
+	ports[0].Protocol = "http"
+	ports[1].Protocol = "mcp"
+	if validateBindings(ports, false) == nil {
+		t.Fatal("MCP shares a TCP listener")
+	}
+}

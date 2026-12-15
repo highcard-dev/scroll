@@ -47,12 +47,12 @@ func ValidateFixedPorts(ports []Port) error {
 			return fmt.Errorf("port %s requires a fixed port", p.Name)
 		}
 	}
-	return validateBindings(ports)
+	return validateBindings(ports, true)
 }
 
-func validateBindings(ports []Port) error {
+func validateBindings(ports []Port, fixed bool) error {
 	names := map[string]bool{}
-	bindings := map[int]map[bool]string{}
+	bindings := map[int]Port{}
 	for _, p := range ports {
 		if names[p.Name] {
 			return fmt.Errorf("duplicate port %q", p.Name)
@@ -61,14 +61,14 @@ func validateBindings(ports []Port) error {
 		if p.Port == 0 {
 			continue
 		}
-		if bindings[p.Port] == nil {
-			bindings[p.Port] = map[bool]string{}
+		key := p.Port
+		if p.Protocol == "udp" {
+			key = -key
 		}
-		udp := p.Protocol == "udp"
-		if name, ok := bindings[p.Port][udp]; ok {
-			return fmt.Errorf("ports %s and %s share binding %d", name, p.Name, p.Port)
+		if other, ok := bindings[key]; ok && (fixed || other.Protocol == "mcp" || p.Protocol == "mcp") {
+			return fmt.Errorf("ports %s and %s share binding %d", other.Name, p.Name, p.Port)
 		}
-		bindings[p.Port][udp] = p.Name
+		bindings[key] = p
 	}
 	return nil
 }

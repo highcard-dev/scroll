@@ -319,7 +319,7 @@ func (sc *Definition) validate() error {
 		return err
 	}
 	ids := make(map[string]bool)
-	if err := validateBindings(sc.Ports); err != nil {
+	if err := validateBindings(sc.Ports, false); err != nil {
 		return err
 	}
 	portsByName := make(map[string]bool, len(sc.Ports))
