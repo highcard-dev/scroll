@@ -21,7 +21,7 @@ func game(t *testing.T, chunks string) (*Definition, fstest.MapFS) {
 desc: Game
 version: 1.0.0
 app_version: "1"
-ports: [{name: http, protocol: http, port: 8080, access: public}]
+ports: [{name: http, protocol: http, port: 8080, publicRoutes: [{path: {type: PathPrefix, value: /}}]}]
 commands:
   start:
     run: persistent
@@ -133,16 +133,17 @@ func TestSymlinkBoundary(t *testing.T) {
 func TestGatewayAccess(t *testing.T) {
 	p := Port{Name: "web", Protocol: "http", Port: 80}
 	for _, tc := range []struct {
-		access, method, kind, value string
-		valid                       bool
+		internal            bool
+		method, kind, value string
+		valid               bool
 	}{
-		{"", "", "", "", true}, {"public", "", "", "", true}, {"public", "GET", "Exact", "/", false},
-		{"", "GET", "Exact", "/", true}, {"", "POST", "PathPrefix", "/hooks", true}, {"", "GET", "PathPrefix", "/", false},
-		{"", "TRACE", "Exact", "/foo", false}, {"", "GET", "Exact", "/../foo", false}, {"", "GET", "Exact", "/%2e", false},
+		{false, "", "PathPrefix", "/", true}, {true, "", "", "", true}, {true, "GET", "Exact", "/", false},
+		{false, "GET", "Exact", "/", true}, {false, "POST", "PathPrefix", "/hooks", true}, {false, "GET", "PathPrefix", "/", true},
+		{false, "TRACE", "Exact", "/foo", false}, {false, "GET", "Exact", "/../foo", false}, {false, "GET", "Exact", "/%2e", false},
 	} {
-		p.Access = tc.access
+		p.Internal = tc.internal
 		p.PublicRoutes = nil
-		if tc.method != "" {
+		if tc.kind != "" {
 			p.PublicRoutes = []PublicRoute{{tc.method, RoutePath{tc.kind, tc.value}}}
 		}
 		if New().ValidatePort(p).HasErrors() == tc.valid {

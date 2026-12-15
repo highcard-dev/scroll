@@ -11,7 +11,7 @@ Use `scroll.New()` to obtain a stateless [Service](service.go). Registry connect
 |---|---|
 | Load / Parse | Read scroll.yaml from a directory or strict YAML bytes. Shell variables stay literal. |
 | Marshal | Write canonical YAML and preserve the distinction between omitted and empty volume chunks. |
-| Validate / ValidatePort | Check semantics without filesystem access. HTTP routes require authentication by default. Port visibility controls exposure. Only explicit access or route exceptions admit guests. |
+| Validate / ValidatePort | Check semantics without filesystem access. HTTP routes require authentication by default. Internal ports have no external endpoint. Only publicRoutes allow anonymous HTTP requests. |
 | Plan | Resolve a release, category or snapshot from a filesystem. Inspect Diagnostics, Layers, TotalBytes and FileCount before upload. |
 | Pack | Build an OCI 1.1 manifest in caller-provided content storage from the frozen selection. Changed file contents invalidate the plan. |
 | ReadFile / Extract | Read an individual layer by name or verify blobs and extract into a destination directory. Use a fresh staging directory before replacing installed state. |
@@ -59,3 +59,24 @@ Run `go test -race ./...`, `go vet ./...` and `go run ./cmd/schema > scroll.sche
 The definition and validation code originated in the MIT-licensed [Druid CLI](https://github.com/highcard-dev/druid-cli).
 
 Every mount and UI declaration must name a declared volume. Place files under data/<volume> and declare chunks only within the volume. Definitions without persistent storage can omit volumes. Top-level chunks and unnamed mounts are rejected.
+
+## Routing changes for v0.0.3
+
+The port fields `access` and `visibility` are rejected. Use a fixed internal port for services without an external endpoint. External HTTP requires a token by default. Omit a method only when every verb, including writes, may be public. Exact matches cover one path. Prefixes match path segments. A protected service can have up to 16 public rules.
+
+```yaml
+ports:
+  - {name: api, protocol: http, port: 8080}
+  - name: site
+    protocol: http
+    port: 8081
+    publicRoutes:
+      - path: {type: PathPrefix, value: /}
+  - name: socket
+    protocol: http
+    port: 8082
+    publicRoutes:
+      - method: GET
+        path: {type: Exact, value: /ws}
+  - {name: db, protocol: tcp, port: 5432, internal: true}
+```

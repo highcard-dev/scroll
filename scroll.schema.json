@@ -172,25 +172,14 @@
     },
     "Port": {
       "properties": {
-        "access": {
-          "type": "string",
-          "enum": [
-            "public"
-          ]
-        },
         "publicRoutes": {
           "items": {
             "$ref": "#/$defs/PublicRoute"
           },
           "type": "array"
         },
-        "visibility": {
-          "type": "string",
-          "enum": [
-            "public",
-            "private"
-          ],
-          "description": "Public by default. Private ports require a fixed local port."
+        "internal": {
+          "type": "boolean"
         },
         "port": {
           "type": "integer"
@@ -278,7 +267,16 @@
     "PublicRoute": {
       "properties": {
         "method": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "GET",
+            "HEAD",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "OPTIONS"
+          ]
         },
         "path": {
           "$ref": "#/$defs/RoutePath"
@@ -287,7 +285,6 @@
       "additionalProperties": false,
       "type": "object",
       "required": [
-        "method",
         "path"
       ]
     },

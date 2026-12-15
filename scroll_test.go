@@ -189,17 +189,27 @@ func testScroll(t *testing.T, procedure *Procedure) *Definition {
 	}
 }
 
-func TestPortVisibility(t *testing.T) {
-	for _, tc := range []struct {
-		visibility string
-		port       int
-		valid      bool
-	}{{"", 0, true}, {"public", 0, true}, {"private", 4191, true}, {"private", 0, false}, {"private", 65536, false}, {"internel", 4191, false}} {
-		s := testScroll(t, &Procedure{Image: "busybox"})
-		s.Ports = []Port{{Name: "api", Protocol: "tcp", Port: tc.port, Visibility: tc.visibility}}
-		if err := New().Validate(s).Err(); (err == nil) != tc.valid {
-			t.Errorf("visibility %q port %d: %v", tc.visibility, tc.port, err)
+func TestPortContract(t *testing.T) {
+	for _, field := range []string{"visibility: public", "visibility: private", "access: public", "internal: null", "publicRoutes: [{method: null, path: {type: Exact, value: /}}]", "publicRoutes: [{method: '', path: {type: Exact, value: /}}]"} {
+		if _, err := New().Parse([]byte("ports: [{name: api, protocol: http, port: 80, " + field + "}]")); err == nil {
+			t.Errorf("accepted %s", field)
 		}
+	}
+	p := Port{Name: "api", Protocol: "tcp", Internal: true}
+	if !New().ValidatePort(p).HasErrors() {
+		t.Fatal("dynamic internal port")
+	}
+	p.Port = 4191
+	if err := New().ValidatePort(p).Err(); err != nil {
+		t.Fatal(err)
+	}
+	def, err := New().Parse([]byte("ports: [{name: api, protocol: http, port: 80, publicRoutes: [{path: {type: PathPrefix, value: /}}]}]"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := New().Marshal(def)
+	if err != nil || strings.Contains(string(data), "method:") {
+		t.Fatalf("%s %v", data, err)
 	}
 }
 
