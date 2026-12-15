@@ -96,6 +96,20 @@ func (service) Parse(b []byte) (*Definition, error) {
 			}
 		}
 	}
+	ports, _ := fields["ports"].([]any)
+	for _, raw := range ports {
+		port, _ := raw.(map[any]any)
+		if value, ok := port["internal"]; ok && value == nil {
+			return nil, &ParseError{fmt.Errorf("internal must be boolean")}
+		}
+		routes, _ := port["publicRoutes"].([]any)
+		for _, rawRoute := range routes {
+			route, _ := rawRoute.(map[any]any)
+			if v, ok := route["method"]; ok && (v == nil || v == "") {
+				return nil, &ParseError{fmt.Errorf("omit method for all methods, or specify an HTTP verb")}
+			}
+		}
+	}
 	if err := yaml.UnmarshalStrict(b, &def); err != nil {
 		return nil, &ParseError{err}
 	}
@@ -144,7 +158,7 @@ func (service) Schema() ([]byte, error) {
 		"Volume":                {"size"},
 		"Chunks":                {"path"},
 		"Port":                  {"name", "protocol"},
-		"PublicRoute":           {"method", "path"},
+		"PublicRoute":           {"path"},
 		"RoutePath":             {"type", "value"},
 		"CommandInstructionSet": {"procedures"},
 		"Mount":                 {"volume", "path"},
@@ -159,7 +173,7 @@ func (service) Schema() ([]byte, error) {
 }
 
 type PublicRoute struct {
-	Method string    `json:"method" yaml:"method"`
+	Method string    `json:"method,omitempty" yaml:"method,omitempty" jsonschema:"enum=GET,enum=HEAD,enum=POST,enum=PUT,enum=PATCH,enum=DELETE,enum=OPTIONS"`
 	Path   RoutePath `json:"path" yaml:"path"`
 }
 
@@ -168,35 +182,30 @@ type RoutePath struct {
 	Value string `json:"value" yaml:"value"`
 }
 
-const Public = "public"
-
 var literal = regexp.MustCompile("^[a-zA-Z0-9._/-]+$")
 
 func validateAccess(p Port) error {
 	if p.Port < 0 || p.Port > 65535 {
 		return fmt.Errorf("invalid port %d", p.Port)
 	}
-	if p.Access == "" && len(p.PublicRoutes) == 0 {
+	if len(p.PublicRoutes) == 0 {
 		return nil
 	}
-	if p.Protocol != "http" || p.Visibility == PrivatePort {
+	if p.Protocol != "http" || p.Internal {
 		return fmt.Errorf("HTTP access requires an exposed HTTP port")
 	}
-	if p.Access != "" && p.Access != Public {
-		return fmt.Errorf("invalid HTTP access %q", p.Access)
-	}
-	if len(p.PublicRoutes) > 16 || p.Access == Public && len(p.PublicRoutes) > 0 {
-		return fmt.Errorf("use up to 16 public routes on a protected port only")
+	if len(p.PublicRoutes) > 16 {
+		return fmt.Errorf("at most 16 public routes per port")
 	}
 	seen := map[PublicRoute]bool{}
 	for _, r := range p.PublicRoutes {
 		switch r.Method {
-		case "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS":
+		case "", "GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS":
 		default:
 			return fmt.Errorf("invalid public method %q", r.Method)
 		}
 		v := r.Path.Value
-		if !path.IsAbs(v) || path.Clean(v) != v || !literal.MatchString(v) || seen[r] || !(r.Path.Type == "Exact" || r.Path.Type == "PathPrefix" && v != "/") {
+		if !path.IsAbs(v) || path.Clean(v) != v || !literal.MatchString(v) || seen[r] || !(r.Path.Type == "Exact" || r.Path.Type == "PathPrefix") {
 			return fmt.Errorf("invalid or duplicate public route %q", v)
 		}
 		seen[r] = true
