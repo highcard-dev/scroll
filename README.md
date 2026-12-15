@@ -1,7 +1,7 @@
 # Scroll
 
 A Go library for Druid Scroll definitions, release planning and OCI artifacts.
-Requires Go 1.25 or newer. Install with `go get github.com/highcard-dev/scroll@v0.0.1`.
+Requires Go 1.25 or newer. Install with `go get github.com/highcard-dev/scroll@v0.0.2`.
 
 ## One interface
 
@@ -57,3 +57,5 @@ Empty volumes are valid. Missing explicit chunks warn because install commands m
 Run `go test -race ./...`, `go vet ./...` and `go run ./cmd/schema > scroll.schema.json`. CI exchanges an OCI layout between Windows and Linux.
 
 The definition and validation code originated in the MIT-licensed [Druid CLI](https://github.com/highcard-dev/druid-cli).
+
+Every mount and UI declaration must name a declared volume. Place files under data/<volume> and declare chunks only within the volume. Definitions without persistent storage can omit volumes. Top-level chunks and unnamed mounts are rejected.

@@ -113,12 +113,6 @@
           },
           "type": "object"
         },
-        "chunks": {
-          "items": {
-            "$ref": "#/$defs/Chunks"
-          },
-          "type": "array"
-        },
         "volumes": {
           "additionalProperties": {
             "$ref": "#/$defs/Volume"
@@ -172,6 +166,7 @@
       "additionalProperties": false,
       "type": "object",
       "required": [
+        "volume",
         "path"
       ]
     },
@@ -399,6 +394,7 @@
       "additionalProperties": false,
       "type": "object",
       "required": [
+        "volume",
         "wasm"
       ]
     },

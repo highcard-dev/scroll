@@ -195,10 +195,6 @@ func (s service) Plan(ctx context.Context, d *Definition, src fs.FS, o PlanOptio
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
-	} else if d.Volumes == nil {
-		if err := p.volume(ctx, "", d.Chunks); err != nil {
-			return nil, err
-		}
 	} else {
 		dirs, err := fs.ReadDir(src, "data")
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {

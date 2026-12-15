@@ -84,9 +84,6 @@ func (service) Parse(b []byte) (*Definition, error) {
 	if err := yaml.Unmarshal(b, &fields); err != nil {
 		return nil, &ParseError{err}
 	}
-	if chunks, ok := fields["chunks"]; ok && chunks == nil {
-		return nil, &ParseError{fmt.Errorf("chunks must be a sequence")}
-	}
 	if v, ok := fields["secrets"]; ok && v == nil {
 		return nil, &ParseError{fmt.Errorf("secrets must be a sequence")}
 	}
@@ -119,9 +116,6 @@ func (v Volume) MarshalYAML() (any, error) {
 func (v Volume) MarshalJSON() ([]byte, error) { m, _ := v.MarshalYAML(); return json.Marshal(m) }
 func (s service) Validate(def *Definition) Diagnostics {
 	if def != nil {
-		if def.Volumes != nil && def.Chunks != nil {
-			return Diagnostics{{Error, "mixed_chunks", "chunks", "put chunks inside their volume declaration", "Remove the top-level chunks list."}}
-		}
 		for _, p := range def.Ports {
 			if ds := s.ValidatePort(p); ds.HasErrors() {
 				return ds
@@ -153,9 +147,9 @@ func (service) Schema() ([]byte, error) {
 		"PublicRoute":           {"method", "path"},
 		"RoutePath":             {"type", "value"},
 		"CommandInstructionSet": {"procedures"},
-		"Mount":                 {"path"},
+		"Mount":                 {"volume", "path"},
 		"ExpectedPort":          {"name"},
-		"UIPackageDeclaration":  {"wasm"},
+		"UIPackageDeclaration":  {"volume", "wasm"},
 		"SecretDeclaration":     {"name"},
 	} {
 		schema.Definitions[key].Required = fields

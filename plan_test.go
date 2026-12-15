@@ -248,3 +248,30 @@ func TestMetadataAndSnapshots(t *testing.T) {
 		t.Fatal(p, err)
 	}
 }
+
+func TestOnlyNamedVolumes(t *testing.T) {
+	svc := New()
+	for _, src := range []string{"chunks: []", "chunks: null", "chunks: [{path: .}]"} {
+		if _, err := svc.Parse([]byte(src)); err == nil {
+			t.Fatalf("accepted %s", src)
+		}
+	}
+	d, src := game(t, "")
+	d.Volumes = nil
+	for _, cmd := range d.Commands {
+		for _, p := range cmd.Procedures {
+			for i := range p.Mounts {
+				p.Mounts[i].Volume = ""
+			}
+		}
+	}
+	if !svc.Validate(d).HasErrors() {
+		t.Fatal("accepted unnamed mount")
+	}
+	d, src = game(t, "")
+	src["data/unowned"] = &fstest.MapFile{Data: []byte("private")}
+	plan, err := svc.Plan(t.Context(), d, src, PlanOptions{})
+	if err != nil || !plan.Diagnostics.HasErrors() {
+		t.Fatalf("undeclared file: %v %v", plan, err)
+	}
+}

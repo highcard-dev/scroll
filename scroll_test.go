@@ -56,14 +56,16 @@ func TestReplicasBelongToTheFinalPersistentContainer(t *testing.T) {
 
 func TestPrivateUIPackagePathValidation(t *testing.T) {
 	valid := testScroll(t, &Procedure{Image: "alpine:3.20"})
-	valid.UI = &UIPackageDeclaration{WASM: "private/dist/app.wasm"}
+	valid.Volumes = map[string]Volume{"game": {Size: "1Gi"}}
+	valid.UI = &UIPackageDeclaration{Volume: "game", WASM: "private/dist/app.wasm"}
 	if err := New().Validate(valid).Err(); err != nil {
 		t.Fatalf("Validate() valid UI error = %v", err)
 	}
 
 	for _, invalidPath := range []string{"", "../private/app.wasm", "/public/app.wasm", "private/app.js"} {
 		scroll := testScroll(t, &Procedure{Image: "alpine:3.20"})
-		scroll.UI = &UIPackageDeclaration{WASM: invalidPath}
+		scroll.Volumes = map[string]Volume{"game": {Size: "1Gi"}}
+		scroll.UI = &UIPackageDeclaration{Volume: "game", WASM: invalidPath}
 		if err := New().Validate(scroll).Err(); err == nil {
 			t.Fatalf("Validate() path %q error = nil", invalidPath)
 		}
@@ -72,7 +74,8 @@ func TestPrivateUIPackagePathValidation(t *testing.T) {
 
 func TestUIRequiresExistingBuildCommand(t *testing.T) {
 	scroll := testScroll(t, &Procedure{Image: "alpine:3.20"})
-	declaration := &UIPackageDeclaration{WASM: "private/artifact.wasm"}
+	declaration := &UIPackageDeclaration{Volume: "game", WASM: "private/artifact.wasm"}
+	scroll.Volumes = map[string]Volume{"game": {Size: "1Gi"}}
 	scroll.UI = declaration
 	if err := New().Validate(scroll).Err(); err != nil {
 		t.Fatal(err)

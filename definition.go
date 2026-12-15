@@ -51,9 +51,9 @@ type Definition struct {
 	Serve       string                            `yaml:"serve,omitempty" json:"serve,omitempty"`
 	Ports       []Port                            `yaml:"ports,omitempty" json:"ports,omitempty"`
 	Commands    map[string]*CommandInstructionSet `yaml:"commands" json:"commands"`
-	Chunks      []*Chunks                         `yaml:"chunks,omitempty" json:"chunks,omitempty"`
-	Volumes     map[string]Volume                 `yaml:"volumes,omitempty" json:"volumes,omitempty"`
-	UI          *UIPackageDeclaration             `yaml:"ui,omitempty" json:"ui,omitempty"`
+
+	Volumes map[string]Volume     `yaml:"volumes,omitempty" json:"volumes,omitempty"`
+	UI      *UIPackageDeclaration `yaml:"ui,omitempty" json:"ui,omitempty"`
 }
 
 type Volume struct {
@@ -84,7 +84,7 @@ func ValidVolumeName(name string) bool {
 }
 
 type UIPackageDeclaration struct {
-	Volume       string        `yaml:"volume,omitempty" json:"volume,omitempty"`
+	Volume       string        `yaml:"volume" json:"volume"`
 	BuildCommand string        `yaml:"buildcommand,omitempty" json:"buildcommand,omitempty"`
 	WASM         string        `yaml:"wasm" json:"wasm"`
 	Assets       []string      `yaml:"assets,omitempty" json:"assets,omitempty"`
@@ -207,7 +207,7 @@ func (p *Procedure) hasContainerFields() bool {
 }
 
 type Mount struct {
-	Volume   string `yaml:"volume,omitempty" json:"volume,omitempty"`
+	Volume   string `yaml:"volume" json:"volume"`
 	Path     string `yaml:"path" json:"path"`
 	SubPath  string `yaml:"sub_path,omitempty" json:"sub_path,omitempty"`
 	ReadOnly bool   `yaml:"read_only,omitempty" json:"read_only,omitempty"`
@@ -296,11 +296,10 @@ func (sc *Definition) validate() error {
 		if ui.BuildCommand != "" && sc.Commands[ui.BuildCommand] == nil {
 			return fmt.Errorf("unknown UI build command %q", ui.BuildCommand)
 		}
-		if ui.Volume != "" {
-			if _, exists := sc.Volumes[ui.Volume]; !exists {
-				return fmt.Errorf("unknown UI volume %q", ui.Volume)
-			}
+		if _, exists := sc.Volumes[ui.Volume]; !exists {
+			return fmt.Errorf("unknown UI volume %q", ui.Volume)
 		}
+
 		if path.Ext(ui.WASM) != ".wasm" {
 			return fmt.Errorf("ui.wasm must point to a WASM entry point")
 		}
@@ -406,11 +405,10 @@ func (sc *Definition) validate() error {
 				}
 				mountPaths := map[string]bool{}
 				for _, mount := range p.Mounts {
-					if sc.Volumes != nil || mount.Volume != "" {
-						if _, exists := sc.Volumes[mount.Volume]; !exists {
-							return fmt.Errorf("mount %s references undeclared volume %q", mount.Path, mount.Volume)
-						}
+					if _, exists := sc.Volumes[mount.Volume]; !exists {
+						return fmt.Errorf("mount %s references undeclared volume %q", mount.Path, mount.Volume)
 					}
+
 					if mount.Path == "" {
 						return fmt.Errorf("mount path is required")
 					}
