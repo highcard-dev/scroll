@@ -1,0 +1,59 @@
+# Scroll
+
+A Go library for Druid Scroll definitions, release planning and OCI artifacts.
+Requires Go 1.25 or newer. Install with `go get github.com/highcard-dev/scroll@v0.0.1`.
+
+## One interface
+
+Use `scroll.New()` to obtain a stateless [Service](service.go). Registry connections, credentials, command execution and deployment policy belong to the caller.
+
+| Operation | Contract |
+|---|---|
+| Load / Parse | Read scroll.yaml from a directory or strict YAML bytes. Shell variables stay literal. |
+| Marshal | Write canonical YAML and preserve the distinction between omitted and empty volume chunks. |
+| Validate / ValidatePort | Check semantics without filesystem access. HTTP routes require authentication by default. Port visibility controls exposure. Only explicit access or route exceptions admit guests. |
+| Plan | Resolve a release, category or snapshot from a filesystem. Inspect Diagnostics, Layers, TotalBytes and FileCount before upload. |
+| Pack | Build an OCI 1.1 manifest in caller-provided content storage from the frozen selection. Changed file contents invalidate the plan. |
+| ReadFile / Extract | Read an individual layer by name or verify blobs and extract into a destination directory. Use a fresh staging directory before replacing installed state. |
+| Schema | Generate the [JSON Schema](scroll.schema.json) for editors and structural checks. Go validation remains authoritative. |
+
+## Building a release
+
+```go
+func build(ctx context.Context, dir string, store content.Storage) (v1.Descriptor, error) {
+    svc := scroll.New()
+    root, err := os.OpenRoot(dir)
+    if err != nil { return v1.Descriptor{}, err }
+    defer root.Close()
+    def, err := svc.Load(dir)
+    if err != nil { return v1.Descriptor{}, err }
+    plan, err := svc.Plan(ctx, def, root.FS(), scroll.PlanOptions{Strict: true})
+    if err != nil { return v1.Descriptor{}, err }
+    for _, d := range plan.Diagnostics {
+        log.Printf("%s %s %s %s", d.Severity, d.Path, d.Message, d.Hint)
+    }
+    if err := plan.Diagnostics.Err(); err != nil { return v1.Descriptor{}, err }
+    return svc.Pack(ctx, plan, store, scroll.PackOptions{})
+}
+```
+
+Here `content` is `oras.land/oras-go/v2/content` and `v1` is `github.com/opencontainers/image-spec/specs-go/v1`. Keep the source open until Pack completes. Use a local OCI store and publish the returned descriptor through your registry client.
+
+## File selection
+
+**Omitting chunks includes all local files in that volume, including hidden files.** Review the plan before publishing. Warnings are nonblocking and sensitive filename detection is heuristic.
+
+| Volume declaration | Selection relative to data/game |
+|---|---|
+| `game: {size: 1Gi}` | One layer for the populated volume |
+| `game: {size: 1Gi, chunks: []}` | No packaged files |
+| `game: {size: 1Gi, chunks: [{path: .}]}` | Explicit whole volume |
+| `game: {size: 1Gi, chunks: [{path: public}, {path: server.cjs}]}` | Two selected layers |
+
+Empty volumes are valid. Missing explicit chunks warn because install commands may generate them. Use forward slashes for logical paths, including on Windows. Snapshots include all data independently of release selection. Set PreserveReleaseManifest for standalone backup artifacts that embed manifest.json.
+
+## Verification
+
+Run `go test -race ./...`, `go vet ./...` and `go run ./cmd/schema > scroll.schema.json`. CI exchanges an OCI layout between Windows and Linux.
+
+The definition and validation code originated in the MIT-licensed [Druid CLI](https://github.com/highcard-dev/druid-cli).

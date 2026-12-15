@@ -1,0 +1,427 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/highcard-dev/scroll/definition",
+  "$ref": "#/$defs/Definition",
+  "$defs": {
+    "Chunks": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "skip_update": {
+          "type": "boolean"
+        },
+        "chunks": {
+          "items": {
+            "$ref": "#/$defs/Chunks"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "path"
+      ]
+    },
+    "CommandIdentity": {
+      "properties": {
+        "app_id": {
+          "type": "string"
+        },
+        "permissions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "CommandInstructionSet": {
+      "properties": {
+        "restart_on_update": {
+          "type": "boolean"
+        },
+        "identity": {
+          "$ref": "#/$defs/CommandIdentity"
+        },
+        "procedures": {
+          "items": {
+            "$ref": "#/$defs/Procedure"
+          },
+          "type": "array"
+        },
+        "needs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "run": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "procedures"
+      ]
+    },
+    "Definition": {
+      "properties": {
+        "secrets": {
+          "items": {
+            "$ref": "#/$defs/SecretDeclaration"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        },
+        "desc": {
+          "type": "string"
+        },
+        "pull_channel": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "version": {
+          "$ref": "#/$defs/Version"
+        },
+        "app_version": {
+          "type": "string"
+        },
+        "serve": {
+          "type": "string"
+        },
+        "ports": {
+          "items": {
+            "$ref": "#/$defs/Port"
+          },
+          "type": "array"
+        },
+        "commands": {
+          "additionalProperties": {
+            "$ref": "#/$defs/CommandInstructionSet"
+          },
+          "type": "object"
+        },
+        "chunks": {
+          "items": {
+            "$ref": "#/$defs/Chunks"
+          },
+          "type": "array"
+        },
+        "volumes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Volume"
+          },
+          "type": "object"
+        },
+        "ui": {
+          "$ref": "#/$defs/UIPackageDeclaration"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "desc",
+        "version",
+        "app_version",
+        "commands"
+      ]
+    },
+    "ExpectedPort": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "keepAliveTraffic": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    "Mount": {
+      "properties": {
+        "volume": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "sub_path": {
+          "type": "string"
+        },
+        "read_only": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "path"
+      ]
+    },
+    "Port": {
+      "properties": {
+        "access": {
+          "type": "string",
+          "enum": [
+            "public"
+          ]
+        },
+        "publicRoutes": {
+          "items": {
+            "$ref": "#/$defs/PublicRoute"
+          },
+          "type": "array"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "public",
+            "private"
+          ],
+          "description": "Public by default. Private ports require a fixed local port."
+        },
+        "port": {
+          "type": "integer"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name",
+        "protocol"
+      ]
+    },
+    "Procedure": {
+      "properties": {
+        "runtime": {
+          "type": "string"
+        },
+        "readiness": {
+          "$ref": "#/$defs/ReadinessProbe"
+        },
+        "type": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ignore_failure": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string"
+        },
+        "replicas": {
+          "type": "integer"
+        },
+        "command": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "working_dir": {
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "expectedPorts": {
+          "items": {
+            "$ref": "#/$defs/ExpectedPort"
+          },
+          "type": "array"
+        },
+        "mounts": {
+          "items": {
+            "$ref": "#/$defs/Mount"
+          },
+          "type": "array"
+        },
+        "target": {
+          "type": "string"
+        },
+        "signal": {
+          "type": "string"
+        },
+        "tty": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "PublicRoute": {
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "$ref": "#/$defs/RoutePath"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "method",
+        "path"
+      ]
+    },
+    "ReadinessProbe": {
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "port": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "initialDelaySeconds": {
+          "type": "integer"
+        },
+        "periodSeconds": {
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "type": "integer"
+        },
+        "successThreshold": {
+          "type": "integer"
+        },
+        "failureThreshold": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "RoutePath": {
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "type",
+        "value"
+      ]
+    },
+    "SecretDeclaration": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "default": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "name"
+      ]
+    },
+    "UIAppearance": {
+      "properties": {
+        "accentColor": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        },
+        "wallpaper": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "UIPackageDeclaration": {
+      "properties": {
+        "volume": {
+          "type": "string"
+        },
+        "buildcommand": {
+          "type": "string"
+        },
+        "wasm": {
+          "type": "string"
+        },
+        "assets": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "appearance": {
+          "$ref": "#/$defs/UIAppearance"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "wasm"
+      ]
+    },
+    "Version": {
+      "type": "string"
+    },
+    "Volume": {
+      "properties": {
+        "size": {
+          "type": "string"
+        },
+        "chunks": {
+          "items": {
+            "$ref": "#/$defs/Chunks"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "size"
+      ]
+    }
+  }
+}
