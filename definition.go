@@ -30,10 +30,11 @@ type Chunks struct {
 }
 
 type Port struct {
+	MCPPath      string        `yaml:"mcpPath,omitempty" json:"mcpPath,omitempty" jsonschema:"pattern=^/[a-zA-Z0-9._/-]*$,maxLength=1024"`
 	PublicRoutes []PublicRoute `yaml:"publicRoutes,omitempty" json:"publicRoutes,omitempty"`
 	Internal     bool          `yaml:"internal,omitempty" json:"internal,omitempty"`
 	Port         int           `yaml:"port" json:"port"`
-	Protocol     string        `yaml:"protocol" json:"protocol"`
+	Protocol     string        `yaml:"protocol" json:"protocol" jsonschema:"enum=http,enum=https,enum=tcp,enum=udp,enum=mcp"`
 	Name         string        `yaml:"name" json:"name"`
 	Description  string        `yaml:"description,omitempty" json:"description,omitempty"`
 }
@@ -318,6 +319,9 @@ func (sc *Definition) validate() error {
 		return err
 	}
 	ids := make(map[string]bool)
+	if err := validateBindings(sc.Ports); err != nil {
+		return err
+	}
 	portsByName := make(map[string]bool, len(sc.Ports))
 	for _, port := range sc.Ports {
 
@@ -481,15 +485,18 @@ func validatePort(port Port) error {
 		return fmt.Errorf("invalid port name %q", port.Name)
 	}
 	switch port.Protocol {
-	case "tcp", "udp", "http", "https":
+	case "tcp", "udp", "http", "https", "mcp":
 	default:
 		return fmt.Errorf("invalid protocol %q", port.Protocol)
 	}
 
+	if port.MCPPath != "" && (port.Protocol != "mcp" || !canonicalPath(port.MCPPath) || len(port.MCPPath) > 1024) {
+		return fmt.Errorf("invalid mcpPath on %s", port.Name)
+	}
 	if port.Internal && port.Port == 0 {
 		return fmt.Errorf("internal port %s requires a fixed port", port.Name)
 	}
-	protocol := strings.ToLower(strings.TrimSpace(port.Protocol))
+	protocol := port.Transport()
 	if port.Port == 0 && (protocol == "http" || protocol == "https") {
 		return fmt.Errorf("port %s uses %s and requires a fixed port", port.Name, protocol)
 	}

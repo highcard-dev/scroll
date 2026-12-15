@@ -102,6 +102,9 @@ func (service) Parse(b []byte) (*Definition, error) {
 		if value, ok := port["internal"]; ok && value == nil {
 			return nil, &ParseError{fmt.Errorf("internal must be boolean")}
 		}
+		if v, ok := port["mcpPath"]; ok && (v == nil || v == "") {
+			return nil, &ParseError{fmt.Errorf("omit mcpPath to use /mcp")}
+		}
 		routes, _ := port["publicRoutes"].([]any)
 		for _, rawRoute := range routes {
 			route, _ := rawRoute.(map[any]any)
@@ -191,7 +194,7 @@ func validateAccess(p Port) error {
 	if len(p.PublicRoutes) == 0 {
 		return nil
 	}
-	if p.Protocol != "http" || p.Internal {
+	if p.Transport() != "http" || p.Internal {
 		return fmt.Errorf("HTTP access requires an exposed HTTP port")
 	}
 	if len(p.PublicRoutes) > 16 {
@@ -205,7 +208,7 @@ func validateAccess(p Port) error {
 			return fmt.Errorf("invalid public method %q", r.Method)
 		}
 		v := r.Path.Value
-		if !path.IsAbs(v) || path.Clean(v) != v || !literal.MatchString(v) || seen[r] || !(r.Path.Type == "Exact" || r.Path.Type == "PathPrefix") {
+		if !canonicalPath(v) || seen[r] || !(r.Path.Type == "Exact" || r.Path.Type == "PathPrefix") {
 			return fmt.Errorf("invalid or duplicate public route %q", v)
 		}
 		seen[r] = true
@@ -250,4 +253,8 @@ func (s service) Load(folder string) (*Definition, error) {
 		return nil, err
 	}
 	return s.Parse(b)
+}
+
+func canonicalPath(v string) bool {
+	return path.IsAbs(v) && path.Clean(v) == v && literal.MatchString(v)
 }

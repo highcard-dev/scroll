@@ -172,6 +172,11 @@
     },
     "Port": {
       "properties": {
+        "mcpPath": {
+          "type": "string",
+          "maxLength": 1024,
+          "pattern": "^/[a-zA-Z0-9._/-]*$"
+        },
         "publicRoutes": {
           "items": {
             "$ref": "#/$defs/PublicRoute"
@@ -185,7 +190,14 @@
           "type": "integer"
         },
         "protocol": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "http",
+            "https",
+            "tcp",
+            "udp",
+            "mcp"
+          ]
         },
         "name": {
           "type": "string"

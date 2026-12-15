@@ -80,3 +80,29 @@ ports:
         path: {type: Exact, value: /ws}
   - {name: db, protocol: tcp, port: 5432, internal: true}
 ```
+
+### Streamable HTTP MCP
+
+```yaml
+ports:
+  - name: tools
+    protocol: mcp
+    port: 8000
+    publicRoutes:
+      - method: GET
+        path: {type: Exact, value: /health}
+  - name: reports
+    protocol: mcp
+    port: 8001
+    mcpPath: /reports/tools
+```
+
+Use a unique name and fixed TCP binding per server. The first server uses
+`/mcp`. Paths are absolute, literal and canonical (no escapes, query, fragment,
+dot segments or trailing slash except root). Both examples require owner
+access for MCP. Only an explicit route matching POST at the actual path
+permits anonymous use. For example, `{method: POST, path: {type: Exact, value: /mcp}}`
+opens the first server, including tools omitted from a directory listing.
+An omitted method matches all methods and PathPrefix matches complete path
+segments. Internal ports cannot have public routes, assignments or publications.
+Use Port.Transport for routing and Port.MCPEndpoint for path and POST access.

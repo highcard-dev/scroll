@@ -54,7 +54,7 @@ func (p ReadinessProbe) Resolve(procedure *Procedure, ports []Port) (ProbeConfig
 			if ep.Name != port.Name {
 				continue
 			}
-			switch strings.ToLower(port.Protocol) {
+			switch strings.ToLower(port.Transport()) {
 			case "", "http", "https", "tcp":
 			default:
 				return c, fmt.Errorf("readiness requires TCP application ports, got %s", port.Protocol)

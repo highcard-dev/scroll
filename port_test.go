@@ -24,3 +24,56 @@ func TestValidateFixedPorts(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestMCP(t *testing.T) {
+	p := Port{Name: "tools", Protocol: "mcp", Port: 8000}
+	if path, public := p.MCPEndpoint(); path != "/mcp" || public || p.Transport() != "http" {
+		t.Fatal(p)
+	}
+	for _, v := range []string{"a", "/../path", "//host", "/a/", "/a//b", "/a/./b", "/x?y", "/x#z", "/%2f", "/m cp", "/a\\b"} {
+		p.MCPPath = v
+		if validatePort(p) == nil {
+			t.Errorf("accepted %q", v)
+		}
+	}
+	p.MCPPath = "/api/mcp"
+	for _, tc := range []struct {
+		method, kind, path string
+		want               bool
+	}{
+		{"GET", "Exact", "/health", false}, {"GET", "Exact", "/api/mcp", false}, {"POST", "Exact", "/api/mcp", true}, {"", "Exact", "/api/mcp", true}, {"", "PathPrefix", "/", true}, {"POST", "PathPrefix", "/api", true}, {"POST", "PathPrefix", "/ap", false}, {"POST", "Exact", "/api", false},
+	} {
+		p.PublicRoutes = []PublicRoute{{Method: tc.method, Path: RoutePath{Type: tc.kind, Value: tc.path}}}
+		if path, got := p.MCPEndpoint(); path != p.MCPPath || got != tc.want {
+			t.Error(tc)
+		}
+	}
+	p.PublicRoutes = nil
+	p.Internal = true
+	if path, public := p.MCPEndpoint(); path == "" || public {
+		t.Fatal(p)
+	}
+	q := Port{Name: "other", Protocol: "mcp", Port: 8001}
+	if err := ValidateFixedPorts([]Port{p, q}); err != nil {
+		t.Fatal(err)
+	}
+	for _, proto := range []string{"mcp", "http", "https", "tcp"} {
+		q.Protocol = proto
+		q.Port = p.Port
+		if ValidateFixedPorts([]Port{p, q}) == nil {
+			t.Error(proto)
+		}
+	}
+	p.Protocol = "http"
+	if validatePort(p) == nil {
+		t.Fatal("mcpPath on HTTP")
+	}
+	if validatePort(Port{Name: "dynamic", Protocol: "mcp"}) == nil {
+		t.Fatal("dynamic")
+	}
+	for _, v := range []string{"null", "''"} {
+		if _, err := New().Parse([]byte("ports: [{name: a, protocol: mcp, port: 80, mcpPath: " + v + "}]")); err == nil {
+			t.Error(v)
+		}
+	}
+}
