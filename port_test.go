@@ -89,3 +89,34 @@ func TestExistingPortAliases(t *testing.T) {
 		t.Fatal("MCP shares a TCP listener")
 	}
 }
+
+func TestPrivateRoutes(t *testing.T) {
+	service := New()
+	src := "ports:\n  - name: api\n    protocol: http\n    port: 4001\n    privateRoutes: "
+	for _, value := range []string{"[]", "null", "[{method: '', path: {type: Exact, value: /}}]"} {
+		if _, err := service.Parse([]byte(src + value)); err == nil {
+			t.Fatalf("accepted %s", value)
+		}
+	}
+	def, err := service.Parse([]byte(src + "[{method: GET, path: {type: Exact, value: /v1/models}}]"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := def.Ports[0]
+	if len(p.PrivateRoutes) != 1 || len(p.PublicRoutes) != 0 || service.ValidatePort(p).HasErrors() {
+		t.Fatal(p)
+	}
+	for _, change := range []func(*Port){
+		func(q *Port) { q.PublicRoutes = q.PrivateRoutes },
+		func(q *Port) { q.Internal = true },
+		func(q *Port) { q.Protocol = "tcp" },
+		func(q *Port) { q.PrivateRoutes = append(q.PrivateRoutes, q.PrivateRoutes...) },
+		func(q *Port) { q.PrivateRoutes[0].Path.Value = "/bad/../path" },
+	} {
+		q := p
+		change(&q)
+		if !service.ValidatePort(q).HasErrors() {
+			t.Fatalf("accepted %+v", q)
+		}
+	}
+}

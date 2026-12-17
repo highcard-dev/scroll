@@ -177,6 +177,14 @@
           "maxLength": 1024,
           "pattern": "^/[a-zA-Z0-9._/-]*$"
         },
+        "privateRoutes": {
+          "items": {
+            "$ref": "#/$defs/PublicRoute"
+          },
+          "type": "array",
+          "maxItems": 16,
+          "minItems": 1
+        },
         "publicRoutes": {
           "items": {
             "$ref": "#/$defs/PublicRoute"

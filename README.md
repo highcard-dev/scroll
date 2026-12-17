@@ -81,6 +81,25 @@ ports:
   - {name: db, protocol: tcp, port: 5432, internal: true}
 ```
 
+### Restricting owner access
+
+Use `privateRoutes` on an external HTTP port to route only the listed requests.
+The gateway requires an owner browser session and allows CORS preflight for
+the listed paths. All other paths have no route. Use up to 16 rules, each
+with an exact or segment-prefix path. An omitted method matches all verbs.
+Omit the field for unrestricted owner access. Empty lists and combinations
+with `publicRoutes` are rejected.
+
+```yaml
+ports:
+  - name: inference
+    protocol: http
+    port: 4001
+    privateRoutes:
+      - {method: GET, path: {type: Exact, value: /v1/models}}
+      - {method: POST, path: {type: Exact, value: /v1/chat/completions}}
+```
+
 ### Streamable HTTP MCP
 
 ```yaml

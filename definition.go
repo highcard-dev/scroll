@@ -30,13 +30,14 @@ type Chunks struct {
 }
 
 type Port struct {
-	MCPPath      string        `yaml:"mcpPath,omitempty" json:"mcpPath,omitempty" jsonschema:"pattern=^/[a-zA-Z0-9._/-]*$,maxLength=1024"`
-	PublicRoutes []PublicRoute `yaml:"publicRoutes,omitempty" json:"publicRoutes,omitempty"`
-	Internal     bool          `yaml:"internal,omitempty" json:"internal,omitempty"`
-	Port         int           `yaml:"port" json:"port"`
-	Protocol     string        `yaml:"protocol" json:"protocol" jsonschema:"enum=http,enum=https,enum=tcp,enum=udp,enum=mcp"`
-	Name         string        `yaml:"name" json:"name"`
-	Description  string        `yaml:"description,omitempty" json:"description,omitempty"`
+	MCPPath       string        `yaml:"mcpPath,omitempty" json:"mcpPath,omitempty" jsonschema:"pattern=^/[a-zA-Z0-9._/-]*$,maxLength=1024"`
+	PrivateRoutes []PublicRoute `yaml:"privateRoutes,omitempty" json:"privateRoutes,omitempty" jsonschema:"minItems=1,maxItems=16"`
+	PublicRoutes  []PublicRoute `yaml:"publicRoutes,omitempty" json:"publicRoutes,omitempty"`
+	Internal      bool          `yaml:"internal,omitempty" json:"internal,omitempty"`
+	Port          int           `yaml:"port" json:"port"`
+	Protocol      string        `yaml:"protocol" json:"protocol" jsonschema:"enum=http,enum=https,enum=tcp,enum=udp,enum=mcp"`
+	Name          string        `yaml:"name" json:"name"`
+	Description   string        `yaml:"description,omitempty" json:"description,omitempty"`
 }
 
 type Definition struct {
