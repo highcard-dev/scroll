@@ -34,13 +34,23 @@
         },
         "permissions": {
           "items": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "commands:run",
+              "queue:read",
+              "app:publish",
+              "ai:inference"
+            ]
           },
-          "type": "array"
+          "type": "array",
+          "minItems": 1
         }
       },
       "additionalProperties": false,
-      "type": "object"
+      "type": "object",
+      "required": [
+        "permissions"
+      ]
     },
     "CommandInstructionSet": {
       "properties": {
