@@ -106,3 +106,7 @@ opens the first server, including tools omitted from a directory listing.
 An omitted method matches all methods and PathPrefix matches complete path
 segments. Internal ports cannot have public routes, assignments or publications.
 Use Port.Transport for routing and Port.MCPEndpoint for path and POST access.
+
+## Persistent inference commands
+
+A persistent command can request `identity: {permissions: [ai:inference]}` with exactly one procedure and no app ID. The declaration makes the command eligible to call the runtime's model and chat endpoints. The deployment owner must separately approve a gateway and model. Provider credentials stay on the gateway.

@@ -355,8 +355,11 @@ func (sc *Definition) validate() error {
 			return fmt.Errorf("invalid run mode %q", cis.Run)
 		}
 		if cis.Identity != nil {
-			if cis.Run == RunModePersistent || len(cis.Identity.Permissions) == 0 {
-				return fmt.Errorf("command identity requires a finite command and at least one permission")
+			if cis.Run == RunModePersistent && (len(cis.Identity.Permissions) != 1 || cis.Identity.Permissions[0] != "ai:inference" || cis.Identity.AppID != "" || len(cis.Procedures) != 1) {
+				return fmt.Errorf("persistent command identity requires one procedure and only ai:inference")
+			}
+			if len(cis.Identity.Permissions) == 0 {
+				return fmt.Errorf("command identity requires at least one permission")
 			}
 			for _, permission := range cis.Identity.Permissions {
 				if !ValidCommandPermission(permission) {

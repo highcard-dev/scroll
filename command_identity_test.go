@@ -22,3 +22,15 @@ func TestCommandIdentityValidation(t *testing.T) {
 		t.Fatalf("unknown permission was not rejected: %v", err)
 	}
 }
+
+func TestPersistentInferencePermission(t *testing.T) {
+	for _, p := range []string{"ai:inference", "commands:run", "queue:read", "app:publish", "ai:inference, commands:run"} {
+		scroll, err := New().Parse([]byte("name: identity\ndesc: Identity fixture\nversion: 0.1.0\napp_version: 1.0\ncommands:\n  agent:\n    run: persistent\n    identity:\n      permissions: [" + p + "]\n    procedures:\n      - image: busybox\n"))
+		if err == nil {
+			err = New().Validate(scroll).Err()
+		}
+		if (err == nil) != (p == "ai:inference") {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+}
