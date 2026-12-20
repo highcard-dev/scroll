@@ -89,3 +89,21 @@ func TestExistingPortAliases(t *testing.T) {
 		t.Fatal("MCP shares a TCP listener")
 	}
 }
+
+func TestRequestTimeout(t *testing.T) {
+	for _, tc := range []struct {
+		protocol string
+		internal bool
+		seconds  int32
+		valid    bool
+	}{
+		{"http", false, 1, true}, {"http", false, 600, true}, {"mcp", false, 300, true},
+		{"http", false, 0, false}, {"http", false, -1, false}, {"http", false, 601, false},
+		{"tcp", false, 30, false}, {"udp", false, 30, false}, {"https", false, 30, false}, {"http", true, 30, false},
+	} {
+		p := Port{Name: "gateway", Port: 8000, Protocol: tc.protocol, Internal: tc.internal, RequestTimeoutSeconds: &tc.seconds}
+		if err := ValidateFixedPorts([]Port{p}); (err == nil) != tc.valid {
+			t.Errorf("%+v: %v", tc, err)
+		}
+	}
+}

@@ -30,13 +30,14 @@ type Chunks struct {
 }
 
 type Port struct {
-	MCPPath      string        `yaml:"mcpPath,omitempty" json:"mcpPath,omitempty" jsonschema:"pattern=^/[a-zA-Z0-9._/-]*$,maxLength=1024"`
-	PublicRoutes []PublicRoute `yaml:"publicRoutes,omitempty" json:"publicRoutes,omitempty"`
-	Internal     bool          `yaml:"internal,omitempty" json:"internal,omitempty"`
-	Port         int           `yaml:"port" json:"port"`
-	Protocol     string        `yaml:"protocol" json:"protocol" jsonschema:"enum=http,enum=https,enum=tcp,enum=udp,enum=mcp"`
-	Name         string        `yaml:"name" json:"name"`
-	Description  string        `yaml:"description,omitempty" json:"description,omitempty"`
+	RequestTimeoutSeconds *int32        `yaml:"requestTimeoutSeconds,omitempty" json:"requestTimeoutSeconds,omitempty" jsonschema:"minimum=1,maximum=600"`
+	MCPPath               string        `yaml:"mcpPath,omitempty" json:"mcpPath,omitempty" jsonschema:"pattern=^/[a-zA-Z0-9._/-]*$,maxLength=1024"`
+	PublicRoutes          []PublicRoute `yaml:"publicRoutes,omitempty" json:"publicRoutes,omitempty"`
+	Internal              bool          `yaml:"internal,omitempty" json:"internal,omitempty"`
+	Port                  int           `yaml:"port" json:"port"`
+	Protocol              string        `yaml:"protocol" json:"protocol" jsonschema:"enum=http,enum=https,enum=tcp,enum=udp,enum=mcp"`
+	Name                  string        `yaml:"name" json:"name"`
+	Description           string        `yaml:"description,omitempty" json:"description,omitempty"`
 }
 
 type Definition struct {
@@ -493,6 +494,9 @@ func validatePort(port Port) error {
 		return fmt.Errorf("invalid protocol %q", port.Protocol)
 	}
 
+	if seconds := port.RequestTimeoutSeconds; seconds != nil && (port.Transport() != "http" || port.Internal || *seconds < 1 || *seconds > 600) {
+		return fmt.Errorf("port %s requestTimeoutSeconds requires an exposed HTTP transport and 1 to 600 seconds", port.Name)
+	}
 	if port.MCPPath != "" && (port.Protocol != "mcp" || !canonicalPath(port.MCPPath) || len(port.MCPPath) > 1024) {
 		return fmt.Errorf("invalid mcpPath on %s", port.Name)
 	}

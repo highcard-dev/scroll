@@ -110,3 +110,7 @@ Use Port.Transport for routing and Port.MCPEndpoint for path and POST access.
 ## Persistent inference commands
 
 A persistent command can request `identity: {permissions: [ai:inference]}` with exactly one procedure and no app ID. The declaration makes the command eligible to call the runtime's model and chat endpoints. Druid resolves the deployment owner’s registered inference gateway automatically. Provider credentials stay on the gateway.
+
+### HTTP request deadlines
+
+An exposed HTTP port (including MCP over HTTP) can set `requestTimeoutSeconds` to an integer from 1 through 600. This limits the entire request and response, including streamed output. Omit it for the platform default. It does not change public access or idle timeouts. Internal ports and TCP, UDP or TLS passthrough cannot set it.
