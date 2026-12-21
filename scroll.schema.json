@@ -182,6 +182,11 @@
     },
     "Port": {
       "properties": {
+        "requestTimeoutSeconds": {
+          "type": "integer",
+          "maximum": 600,
+          "minimum": 1
+        },
         "mcpPath": {
           "type": "string",
           "maxLength": 1024,
