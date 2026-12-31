@@ -356,13 +356,16 @@ func (sc *Definition) validate() error {
 			return fmt.Errorf("invalid run mode %q", cis.Run)
 		}
 		if cis.Identity != nil {
-			if cis.Run == RunModePersistent && (len(cis.Identity.Permissions) != 1 || cis.Identity.Permissions[0] != "ai:inference" || cis.Identity.AppID != "" || len(cis.Procedures) != 1) {
-				return fmt.Errorf("persistent command identity requires one procedure and only ai:inference")
+			if cis.Run == RunModePersistent && (cis.Identity.AppID != "" || len(cis.Procedures) != 1) {
+				return fmt.Errorf("persistent command identity requires one procedure and no app id")
 			}
 			if len(cis.Identity.Permissions) == 0 {
 				return fmt.Errorf("command identity requires at least one permission")
 			}
 			for _, permission := range cis.Identity.Permissions {
+				if cis.Run == RunModePersistent && permission != "ai:inference" && permission != "storage:read" && permission != "storage:write" {
+					return fmt.Errorf("persistent command identity permits only inference and storage")
+				}
 				if !ValidCommandPermission(permission) {
 					return fmt.Errorf("command %s requests unknown identity permission %q", cmd, permission)
 				}
