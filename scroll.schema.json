@@ -39,7 +39,9 @@
               "commands:run",
               "queue:read",
               "app:publish",
-              "ai:inference"
+              "ai:inference",
+              "storage:read",
+              "storage:write"
             ]
           },
           "type": "array",

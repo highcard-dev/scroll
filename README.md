@@ -109,7 +109,7 @@ Use Port.Transport for routing and Port.MCPEndpoint for path and POST access.
 
 ## Persistent inference commands
 
-A persistent command can request `identity: {permissions: [ai:inference]}` with exactly one procedure and no app ID. The declaration makes the command eligible to call the runtime's model and chat endpoints. Druid resolves the deployment owner’s registered inference gateway automatically. Provider credentials stay on the gateway.
+A persistent command may combine `ai:inference`, `storage:read` and `storage:write` permissions with exactly one procedure and no app ID. Storage access also requires an owner grant. Request both storage permissions for read and write access. Inference permission makes the command eligible to call the runtime's model and chat endpoints. Druid resolves the deployment owner’s registered inference gateway automatically. Provider credentials stay on the gateway.
 
 ### HTTP request deadlines
 
