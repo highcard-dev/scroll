@@ -38,6 +38,7 @@
             "enum": [
               "commands:run",
               "queue:read",
+              "app:create",
               "app:publish",
               "ai:inference",
               "storage:read",

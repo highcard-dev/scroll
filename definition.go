@@ -366,6 +366,9 @@ func (sc *Definition) validate() error {
 				if cis.Run == RunModePersistent && permission != "ai:inference" && permission != "storage:read" && permission != "storage:write" {
 					return fmt.Errorf("persistent command identity permits only inference and storage")
 				}
+				if permission == "app:create" && (cis.Identity.AppID != "" || len(cis.Identity.Permissions) != 1) {
+					return fmt.Errorf("app:create requires a dedicated command identity without app_id")
+				}
 				if !ValidCommandPermission(permission) {
 					return fmt.Errorf("command %s requests unknown identity permission %q", cmd, permission)
 				}
